@@ -1,101 +1,407 @@
-# Mainnet Edge Node Configuration
-# Lightweight node for mesh networking and edge computing on MAINNET
-# Suitable for: IoT devices, mobile nodes, edge computing in production
+# ==============================================================================
+# ZHTP MAINNET EDGE NODE CONFIGURATION
+# ==============================================================================
+# Version: 2.0
+# Last Updated: November 3, 2025
+# Network: Mainnet (Production)
+# Purpose: Pure mesh relay node with ISP bypass capability
+#
+# Optimized for:
+# - 📱 Smartphones (Android/iOS)
+# - 🥧 Raspberry Pi (Zero W, 3, 4)
+# - 💡 IoT devices (ESP32, Nordic nRF52)
+# - 🔋 Battery-powered devices
+# - 🌐 Rural connectivity & censorship resistance
+#
+# Memory Target: 512-1024 MB RAM
+# Storage Target: 100-200 GB
+# Power Target: 0.5-5W
+# ==============================================================================
 
-# Core Node Settings
-mesh_mode = "Mesh"  # Primarily mesh-based
-security_level = "High"  # Higher than testnet but not maximum
-environment = "Production"
-data_directory = "./data/mainnet-edge"
+# ==============================================================================
+# CORE NODE SETTINGS
+# ==============================================================================
+[node]
+# Node identity
+node_type = "edge"                    # Edge node = mesh relay only
+environment = "Mainnet"               # Production mainnet
+network_id = "zhtp-mainnet"           # Mainnet identifier
+chain_id = 1                          # Mainnet chain ID (prevents testnet replay)
 
+# Mesh networking mode
+mesh_mode = "PureMesh"                # ISP bypass - no traditional internet required
+prefer_mesh_routes = true             # Always prefer mesh over internet
+fallback_to_internet = false          # Pure mesh - no fallback to ISP
+
+# Security level
+security_level = "High"               # High security for mainnet
+enforce_chain_id = true               # CRITICAL: Prevent testnet transaction replay
+
+# Data storage
+data_directory = "./data/mainnet-edge" # Mainnet-specific data directory
+
+# ==============================================================================
+# FEATURE TOGGLES (Edge Node Optimized)
+# ==============================================================================
+[features]
+# Core edge node features (ENABLED)
+enable_mesh_routing = true            # ✅ PRIMARY FUNCTION
+enable_message_forwarding = true      # ✅ Multi-hop relay
+enable_routing_rewards = true         # ✅ Earn tokens for forwarding
+enable_peer_discovery = true          # ✅ Find nearby mesh nodes
+enable_content_caching = true         # ✅ Optional local cache
+
+# Blockchain features (MINIMAL)
+enable_blockchain_relay = true        # ✅ Forward blockchain sync requests
+enable_transaction_relay = true       # ✅ Forward transactions to validators
+enable_block_headers_sync = true      # ✅ Sync headers only (lightweight)
+
+# Heavy features (DISABLED - conserve resources)
+enable_validation = false             # ❌ No block validation
+enable_mining = false                 # ❌ No transaction mining
+enable_contracts = false              # ❌ No smart contract execution
+enable_wasm_runtime = false           # ❌ No WASM (saves ~500MB RAM)
+enable_full_blockchain = false        # ❌ No full chain storage (saves ~50GB)
+enable_dht_storage = false            # ❌ Full nodes handle DHT storage
+
+# Optional features (configurable)
+enable_metrics = true                 # ✅ Track performance stats
+enable_dashboard = false              # ❌ Web UI disabled to save RAM
+enable_api_server = false             # ❌ API disabled (use CLI only)
+
+# ==============================================================================
+# CRYPTOGRAPHY CONFIGURATION
+# ==============================================================================
 [crypto_config]
-post_quantum_enabled = true
-dilithium_level = 3  # Moderate security for resource-constrained devices
-kyber_level = 768    # Balanced security/performance
-hybrid_mode = true   # Enable hybrid for mainnet
-memory_security = true
+# Post-quantum cryptography (mainnet security)
+post_quantum_enabled = true           # Quantum-secure by default
+hybrid_mode = true                    # Classical + PQ crypto
+memory_security = true                # Secure memory handling
 
+# Key encapsulation (Kyber)
+kyber_level = 768                     # Kyber-768 (balanced security/performance)
+key_exchange = "kyber768"             # Post-quantum key exchange
+
+# Digital signatures (Dilithium)
+dilithium_level = 3                   # Dilithium-3 (balanced)
+signature = "dilithium3"              # Post-quantum signatures
+
+# Symmetric encryption
+encryption = "aes256gcm"              # AES-256-GCM for message encryption
+
+# Message authentication
+require_zhtp_auth = true              # Require auth for all messages
+require_signature = true              # All messages must be signed
+verify_signatures = true              # Verify all signatures
+auth_cache_seconds = 3600             # Cache auth for 1 hour
+
+# Timestamp validation (replay protection)
+require_timestamp = true              # Messages must have timestamps
+max_timestamp_drift_seconds = 300     # Allow 5 min clock drift
+
+# ==============================================================================
+# ZERO-KNOWLEDGE PROOF CONFIGURATION
+# ==============================================================================
 [zk_config]
-plonky2_enabled = false  # Disabled on edge devices
-proof_cache_size = 100   # Small cache
-circuit_cache_enabled = false
-parallel_proving = false
-verification_threads = 2
+# Plonky2 zkSNARKs
+plonky2_enabled = true                # Enable ZK proofs
+zk_transactions = true                # Support ZK transactions
 
+# Proof caching (minimal for edge nodes)
+proof_cache_size = 500                # Small cache (500 proofs)
+circuit_cache_enabled = false         # Disable circuit cache (saves RAM)
+
+# Proof generation (disabled for edge nodes)
+parallel_proving = false              # No proof generation
+verification_threads = 2              # Only 2 threads for verification
+
+# ==============================================================================
+# IDENTITY & CITIZENSHIP
+# ==============================================================================
 [identity_config]
-auto_citizenship = true
-ubi_registration = true
-dao_auto_join = false  # May not participate in DAO
-recovery_modes = ["mnemonic", "social"]
-reputation_enabled = true
+# Automatic registration
+auto_citizenship = true               # Auto-register citizenship
+ubi_registration = true               # Auto-register for UBI
+dao_auto_join = true                  # Auto-join DAO
 
+# Recovery methods
+recovery_modes = ["mnemonic"]         # Simple mnemonic recovery for edge nodes
+
+# Reputation system
+reputation_enabled = true             # Track node reputation
+
+# ==============================================================================
+# STORAGE CONFIGURATION (DHT)
+# ==============================================================================
 [storage_config]
-dht_port = 33444  # Mainnet DHT port
-storage_capacity_gb = 20  # Minimal storage
-replication_factor = 1    # No replication on edge
-erasure_coding = false    # Too resource-intensive
-pricing_tier = "archive"  # Cheapest tier
+# DHT participation (minimal)
+dht_port = 33442                      # DHT listen port
+dht_participation = "relay"           # Relay-only (don't store content)
 
+# Storage capacity (minimal)
+storage_capacity_gb = 100             # 100 GB max storage
+max_storage_mb = 100                  # 100 MB for cache + metadata
+
+# Replication (conservative)
+replication_factor = 2                # Only 2 replicas
+erasure_coding = false                # Disable erasure coding (saves CPU)
+
+# Pricing
+pricing_tier = "warm"                 # Warm storage tier
+
+# ==============================================================================
+# MEMORY MANAGEMENT
+# ==============================================================================
+[memory]
+# Hard limits (prevent OOM)
+max_ram_mb = 768                      # 768 MB hard limit (between 512-1024 target)
+startup_ram_mb = 128                  # Reserve for startup
+runtime_target_mb = 512               # Target steady-state usage
+
+# Cache sizes
+cache_size_mb = 50                    # Content cache limit
+route_cache_mb = 15                   # Routing table cache
+peer_cache_mb = 10                    # Peer info cache
+message_buffer_mb = 25                # Pending message buffer
+
+# Blockchain cache (minimal)
+blockchain_cache_blocks = 10          # Keep last 10 block headers only
+blockchain_cache_mb = 15              # ~1.5MB per block header
+
+# Garbage collection
+gc_interval_seconds = 300             # Run GC every 5 minutes
+gc_aggressive = true                  # Aggressive cleanup on low RAM
+gc_threshold_percent = 80             # Trigger GC at 80% RAM usage
+
+# ==============================================================================
+# NETWORK CONFIGURATION
+# ==============================================================================
 [network_config]
-mesh_port = 33446  # Mainnet mesh port
-max_peers = 30    # Low peer count for edge devices
-protocols = ["bluetooth", "wifi_direct"]  # Mesh protocols only
-bootstrap_peers = [
-    "mainnet-seed1.sovereign.net:9333",
-    "mainnet-seed2.sovereign.net:9333"
+# Mesh networking
+mesh_port = 33444                     # Mesh listen port
+max_peers = 50                        # Max 50 simultaneous peers
+min_peers = 3                         # Maintain at least 3 peers
+target_peers = 10                     # Ideal peer count
+
+# Protocols (pure mesh only)
+protocols = ["bluetooth_le", "wifi_direct"]  # BLE + WiFi (LoRa optional if hardware detected)
+
+# Long-range relays
+long_range_relays = true              # CRITICAL for pure mesh mode
+long_range_relay_timeout_ms = 15000   # 15 sec timeout for long-range
+
+# Route priority
+mesh_route_priority = 255             # Maximum preference for mesh routes (0-255)
+
+# Peer timeouts
+peer_timeout_seconds = 300            # Drop inactive peers after 5 min
+connection_timeout_seconds = 30       # Connection timeout
+
+# Listen addresses
+listen_addresses = [
+    "ble://0.0.0.0",                  # Listen on BLE
+    "wifi://0.0.0.0:33444"            # Listen on WiFi Direct
 ]
-long_range_relays = true  # May use LoRaWAN/satellite
 
+# Bootstrap peers (add mainnet full nodes here)
+bootstrap_peers = [
+    # Example full node addresses (replace with real mainnet nodes):
+    # "wifi://mainnet-node-1.zhtp.network:33444",
+    # "wifi://mainnet-node-2.zhtp.network:33444",
+]
+
+# ==============================================================================
+# BLUETOOTH CONFIGURATION
+# ==============================================================================
+[network_config.bluetooth]
+# Bluetooth Classic (DISABLED for battery efficiency)
+use_classic = false                   # ❌ Classic too power-hungry for edge nodes
+
+# Bluetooth Low Energy (ENABLED - primary protocol)
+use_ble = true                        # ✅ BLE only - battery-efficient
+ble_advertising = true                # Beacon mode for discovery
+ble_scanning = true                   # Scan for nearby nodes
+
+# BLE timing
+ble_scan_interval_ms = 1000           # Scan every 1 second
+ble_scan_duration_ms = 500            # Scan for 0.5 seconds
+ble_connection_interval_ms = 100      # Balance latency/power
+
+# BLE parameters
+ble_mtu = 200                         # MTU for chunking (BLE limit ~200-250)
+ble_power_level = "low"               # Low power (range: low, medium, high)
+
+# ==============================================================================
+# BANDWIDTH MANAGEMENT
+# ==============================================================================
+[network_config.bandwidth_management]
+# Protocol selection strategy
+prefer_low_power = true               # Prefer BLE over WiFi when possible
+auto_protocol_switch = true           # Auto-switch to WiFi for large transfers
+large_transfer_threshold = 102400     # Switch to WiFi for >100KB transfers
+sync_via_wifi_only = true             # Use WiFi Direct for blockchain sync
+
+# Bandwidth limits (optional)
+max_upload_kbps = 0                   # 0 = unlimited
+max_download_kbps = 0                 # 0 = unlimited
+max_forwarding_kbps = 0               # 0 = unlimited
+
+# Bandwidth allocation
+bandwidth_allocation = {
+    "routing" = 1500000,              # 1.5 MB/s for routing
+    "mesh" = 1000000                  # 1 MB/s for mesh
+}
+
+# ==============================================================================
+# SYNC STRATEGY (Edge Node Optimized)
+# ==============================================================================
+[network_config.sync_strategy]
+# Minimal sync (conserve bandwidth)
+headers_only = true                   # Only sync block headers via BLE
+selective_tx_download = true          # Only download transactions we need
+lazy_dht_loading = true               # Load DHT content on-demand
+
+# Full block sync (disabled)
+sync_full_blocks = false              # Don't sync full blocks
+store_full_blocks = false             # Don't store full blocks
+
+# Transaction relay (enabled)
+relay_transactions = true             # Forward transactions to validators
+store_transactions = false            # Don't store locally (just relay)
+
+# ==============================================================================
+# BLOCKCHAIN CONFIGURATION
+# ==============================================================================
 [blockchain_config]
-network_id = "zhtp-mainnet"
-chain_id = 1  # MAINNET chain ID
-block_time_seconds = 10
-max_block_size = 2097152
-zk_transactions = false  # Edge nodes don't create ZK txs
-smart_contracts = false  # Edge nodes don't run contracts
-enforce_chain_id = true
+# Network identity
+network_id = "zhtp-mainnet"           # Mainnet identifier
+chain_id = 1                          # Mainnet chain ID
 
+# Block parameters
+block_time_seconds = 5                # 5 second block time
+max_block_size = 524288               # 512 KB max block size
+
+# Features
+zk_transactions = true                # Support ZK transactions
+smart_contracts = false               # No contract execution (save resources)
+
+# ==============================================================================
+# CONSENSUS CONFIGURATION
+# ==============================================================================
 [consensus_config]
-consensus_type = "Hybrid"
-dao_enabled = false
-validator_enabled = false
-min_stake = 0
-reward_multipliers = {}
+# Consensus type
+consensus_type = "Hybrid"             # Hybrid PoS + DAO governance
 
+# DAO participation
+dao_enabled = true                    # Participate in DAO governance
+
+# Validation (DISABLED for edge nodes)
+validator_enabled = false             # Edge nodes don't validate
+min_stake = 1000                      # Min stake for validators (N/A for edge)
+
+# Reward multipliers
+reward_multipliers = { "routing" = 2.0 }  # 2× routing rewards for BLE
+
+# ==============================================================================
+# ROUTING CONFIGURATION
+# ==============================================================================
+[routing]
+# Message TTL (Time To Live)
+max_hops = 32                         # Maximum hops before drop
+default_ttl = 32                      # Start TTL for new messages
+ttl_decrement = 1                     # Decrease by 1 per hop
+
+# Route discovery
+route_cache_size = 1000               # Cache 1000 routes
+route_cache_ttl_seconds = 600         # Routes expire after 10 min
+route_refresh_interval_seconds = 300  # Refresh active routes every 5 min
+
+# Route quality scoring
+enable_quality_scoring = true         # Intelligent path selection
+quality_factors = ["latency", "hop_count", "reliability", "protocol"]
+
+# Latency thresholds (milliseconds)
+latency_excellent = 50                # < 50ms = excellent
+latency_good = 150                    # < 150ms = good
+latency_acceptable = 500              # < 500ms = acceptable
+latency_poor = 1000                   # > 1000ms = poor (avoid)
+
+# Loop prevention (CRITICAL)
+enable_loop_detection = true          # Must be enabled
+max_route_history = 32                # Track up to 32 hops in history
+drop_on_loop = true                   # Drop messages that loop
+
+# Message deduplication
+enable_deduplication = true           # Prevent duplicate forwarding
+dedup_cache_size = 5000               # Track 5000 recent message IDs
+dedup_cache_ttl_seconds = 300         # Expire after 5 minutes
+
+# Forwarding behavior
+forward_on_best_effort = true         # Try even if route uncertain
+forward_timeout_ms = 5000             # Give up after 5 seconds
+max_forward_retries = 3               # Retry failed forwards 3 times
+retry_backoff_ms = 1000               # Wait 1 sec between retries
+
+# Protocol preference (prefer low-power first)
+protocol_preference = [
+    "bluetooth_le",                   # 1st: BLE (lowest power, 2× reward)
+    "wifi_direct",                    # 2nd: WiFi (high throughput)
+    "lorawan"                         # 3rd: LoRa (if hardware available)
+]
+
+# ==============================================================================
+# ECONOMICS & REWARDS
+# ==============================================================================
 [economics_config]
-ubi_enabled = true
-daily_ubi_amount = 10
-dao_fee_percentage = 2.5
-mesh_rewards = true  # Edge nodes earn mesh rewards
+# Universal Basic Income
+ubi_enabled = true                    # Enable UBI
+daily_ubi_amount = 50                 # 50 ZHTP/day
 
+# DAO fees
+dao_fee_percentage = 2.0              # 2% fee to DAO
+
+# Mesh rewards (IMPORTANT)
+mesh_rewards = true                   # Enable mesh routing rewards
+
+# Token economics
 [economics_config.token_economics]
-total_supply = 1000000000
-inflation_rate = 2.0
-burn_rate = 1.0
-reward_pool_percentage = 15.0
+total_supply = 1000000000             # 1 billion ZHTP total supply
+inflation_rate = 2.0                  # 2% annual inflation
+burn_rate = 1.0                       # 1% burn rate
+reward_pool_percentage = 25.0         # 25% of supply for rewards
 
-[protocols_config]
-lib_enabled = true
-zdns_enabled = true
-api_port = 9333  # Mainnet API port
-max_connections = 100  # Low connection limit
-request_timeout_ms = 30000
+# ==============================================================================
+# ROUTING REWARDS
+# ==============================================================================
+[rewards]
+# Enable earning tokens
+earn_routing_tokens = true            # Must be true for edge nodes
 
-[resource_allocations]
-max_memory_mb = 512   # Moderate memory (512MB)
-max_cpu_threads = 2   # Minimal CPU
-max_disk_gb = 50      # Minimal disk
-bandwidth_allocation = {}
+# Base reward rate
+base_reward_per_mb = 1.0              # 1 ZHTP per MB routed (base)
 
-[integration_settings]
-event_bus_enabled = true
-service_discovery = true
-health_check_interval_ms = 30000
-cross_package_timeouts = {}
+# Protocol multipliers (incentivize low-power)
+ble_multiplier = 2.0                  # 2× for BLE (battery friendly) ⭐
+bt_classic_multiplier = 1.5           # 1.5× for BT Classic
+wifi_multiplier = 1.2                 # 1.2× for WiFi
+lora_multiplier = 3.0                 # 3× for LoRa (critical infrastructure) ⭐
 
-[logging]
-level = "warn"  # Minimal logging for edge devices
-file_logging = true
-console_logging = false
-structured_logging = false
-performance_metrics = false
+# Quality bonuses
+uptime_bonus_99_percent = 0.10        # +10% for 99%+ uptime
+low_latency_bonus = 0.05              # +5% for <100ms avg latency
+high_reliability_bonus = 0.10         # +10% for 99%+ success rate
+
+# Tracking
+track_statistics = true               # Track routing stats locally
+track_per_peer = true                 # Track stats per peer
+track_per_protocol = true             # Track stats per protocol
+
+# Auto-claim settings
+enable_auto_claim = true              # Auto-claim rewards
+auto_claim_threshold = 100            # Claim when balance >= 100 ZHTP
+auto_claim_interval_hours = 24        # Check every 24 hours
+
+# Reward aggregation (reduce on-chain transactions)
+aggregate_rewards = true              # Batch multiple rewards
+aggregation_window_hours = 1          # Aggregate per hour
+min_claim_amount = 10                 # Don't claim less than 10 ZHTP
